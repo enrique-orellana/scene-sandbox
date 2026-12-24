@@ -12,6 +12,18 @@
       "source": "scenes/genshin-impact/v20/shikanoinheizou-rar/Heartstopper Strike.glb",
       "model": "scenes/genshin-impact/v20/shikanoinheizou-rar/heartstopper-strike.glb",
       "thumbnail": "scenes/genshin-impact/v20/shikanoinheizou-rar/heartstopper-strike.png"
+    },
+    {
+      "id": "scenes/wuthering-waves/npc/margherita/after-hours",
+      "name": "After Hours",
+      "kind": "scene",
+      "collection": "Scenes",
+      "folder": "Wuthering Waves",
+      "subject": "Margherita",
+      "subjectId": "wuthering-waves/npc/margherita",
+      "source": "scenes/wuthering-waves/npc/margherita/After Hours.glb",
+      "model": "scenes/wuthering-waves/npc/margherita/after-hours.glb",
+      "thumbnail": "scenes/wuthering-waves/npc/margherita/after-hours.png"
     }
   ]
 }

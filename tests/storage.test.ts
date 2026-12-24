@@ -53,6 +53,8 @@ describe('private object redirects', () => {
     '/models/unlisted.glb',
     '/models/catalog.json',
     '/models/wuthering-waves/npc/margherita.glb',
+    '/portraits/wuthering-waves/npc/margherita.png',
+    '/models/scenes/wuthering-waves/npc/margherita/after-hours.blend',
     '/models/genshin-impact/v10/raidenshogun.glb',
     '/portraits/genshin-impact/v20/shikanoinheizou-rar.png',
     '/models/genshin-impact/v20/shikanoinheizou-rar.glb',
