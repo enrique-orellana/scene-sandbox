@@ -41,11 +41,7 @@ const input = ref<HTMLInputElement>()
 const viewer = shallowRef<Viewer>()
 const options = reactive<Settings>({ ...defaults })
 const requestedModel = new URLSearchParams(location.search).get('model')
-const selected = shallowRef(
-  catalog.find((c) => c.id === requestedModel) ??
-    catalog.find((c) => c.id === 'genshin-impact/v10/raidenshogun') ??
-    catalog[0]!,
-)
+const selected = shallowRef(catalog.find((c) => c.id === requestedModel) ?? catalog[0]!)
 const query = ref('')
 const error = ref('')
 const busy = ref(true)

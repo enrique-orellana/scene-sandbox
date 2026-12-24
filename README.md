@@ -1,6 +1,6 @@
 # Scene Sandbox
 
-Visor local de personajes 3D con Vue, TypeScript y Babylon.js. Requiere Bun 1.3.12 y Node 22.12 o 24+. Se probó en Windows con Node 24 y Brave.
+Visor local de escenas 3D publicadas con Vue, TypeScript y Babylon.js. Requiere Bun 1.3.12 y Node 22.12 o 24+. Se probó en Windows con Node 24 y Brave.
 
 ```sh
 bun install --frozen-lockfile
@@ -28,10 +28,10 @@ El navegador necesita confiar en la CA local de Hinzky. Los orígenes permitidos
 
 ## Uso
 
-- En **Catalog**, pulsa la ruta para desplegar las colecciones de Garage. Abre un juego y elige su versión o categoría. El número de cada carpeta indica cuántos modelos contiene. Puedes explorar otras carpetas sin cambiar la figura en escena.
+- **Catalog** muestra únicamente las escenas aprobadas. La primera entrada se abre al iniciar el visor.
 - Para abrir una escena, entra en **Scenes** y elige el juego. También se puede enlazar una entrada por su identificador, como [Heartstopper Strike](http://127.0.0.1:5186/?model=scenes/genshin-impact/v20/shikanoinheizou-rar/heartstopper-strike). Si el identificador no figura en el catálogo, se abre el modelo predeterminado.
 - **Grid view** muestra las miniaturas y **File list** presenta los nombres originales de los archivos.
-- **Search all folders** busca por nombre, archivo o ruta en toda la biblioteca. Al elegir una figura y pulsar **Clear** se abre su carpeta. Mantén el puntero sobre una tarjeta para ver la ruta original.
+- **Search all folders** busca por nombre, archivo o ruta entre las escenas publicadas y las importaciones locales. Al elegir una figura y pulsar **Clear** se abre su carpeta. Mantén el puntero sobre una tarjeta para ver la ruta original.
 - El catálogo se cierra desde su cabecera y se recupera en el borde inferior izquierdo. El navegador recuerda si estaba abierto en escritorio.
 - El botón **Studio** de la esquina inferior derecha abre los ajustes de calidad, iluminación, campo de visión y giro automático. En escritorio se puede explorar el catálogo y girar el modelo con el estudio abierto. Pulsar **Esc** o la cruz para cerrarlo. En móviles en vertical, los ajustes aparecen debajo de la vista previa.
 - Pulsar **F** para ver la escena en pantalla completa. Mover el puntero para recuperar los controles o pulsar **Esc** para salir. Las flechas **←** y **→** recorren los resultados de la búsqueda incluso en esta vista.
@@ -66,20 +66,10 @@ La inicialización se adaptó de Figure Haven, `src/components/3d/ThreeDScene.vu
 
 ## Recursos
 
-El bucket privado `scene-catalog` agrupa cada GLB con su miniatura PNG. Ambos comparten el mismo nombre de archivo sin extensión. El índice `catalog.json` de la raíz identifica cada entrada, su tipo y sus dos claves de objeto. Las escenas incluyen además la referencia `subjectId` al modelo de su personaje.
+El bucket privado `scene-catalog` contiene exclusivamente las escenas terminadas que el propietario aprueba para publicación. Cada escena tiene un GLB y una miniatura PNG en `scenes/<id del personaje>/`. El índice `catalog.json` coincide con `src/collection.json`, la lista que permite al servidor firmar las descargas. El campo `subjectId` identifica la referencia de trabajo sin exponerla en el visor.
 
-- `characters/` respeta las carpetas originales de juego y versión, incluida `wuthering-waves/monters`.
-- `base/` contiene las dos peanas.
-- `scenes/<id del personaje>/` contiene las escenas animadas exportadas desde Blender. Los proyectos editables permanecen fuera del visor.
+Para publicar una escena aprobada, subir y verificar solo su GLB y su PNG, añadir la entrada a `src/collection.json` y publicar ese archivo como `catalog.json`. La primera entrada define la escena inicial. Verificar con `bun run check`.
 
-Para añadir modelos, actualizar `src/collection.json`, que es la lista autorizada del servidor. Para personajes se utiliza la ruta original en `3dfiles`. Para escenas se utiliza `scenes/<id del personaje>/<título>.glb`. Generar el índice para Garage desde la raíz del proyecto con Bun.
-
-```sh
-bun -e 'import { inventory } from "./src/catalog.ts"; await Bun.write("catalog.json", JSON.stringify({version:1,items:inventory},null,2)+"\n")'
-```
-
-Publicar y comprobar cada GLB y PNG antes de actualizar `catalog.json` en Garage. El visor usa la lista local para restringir las firmas. Las importaciones manuales solo duran hasta recargar la página.
-
-Los 292 archivos originales siguen en el bucket `3dfiles`. Las vistas estáticas de archivos con varias mallas PMX usan la principal por tamaño. Los materiales adaptados a glTF pueden diferir del sombreado original. El bucket anterior `scene-sandbox` se conserva como copia previa.
+Los modelos de trabajo permanecen en `scene-sandbox` y los originales en `3dfiles`. No sincronizar esos buckets con el catálogo publicado. Las importaciones manuales son locales y duran hasta recargar la página.
 
 La iluminación ambiental procede de [Studio Small 08 de Poly Haven](https://polyhaven.com/a/studio_small_08).

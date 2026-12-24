@@ -1,4 +1,4 @@
-import sources from './collection.json' with { type: 'json' }
+import publication from './collection.json' with { type: 'json' }
 
 export interface Character {
   id: string
@@ -11,65 +11,10 @@ export interface Character {
   file?: File
 }
 
-const titles: Record<string, string> = {
-  'genshin-impact': 'Genshin Impact',
-  'wuthering-waves': 'Wuthering Waves',
-  zzz: 'ZZZ',
-  'arknights-endfield': 'Arknights Endfield',
-  base: 'Base',
-}
-
-// The source path is the identity. Keep non-ZIP extensions to distinguish
-// e.g. ThunderingMephis.rar and ThunderingMephis.zip in the same folder.
-function entry(source: string): Character {
-  const path = source.split('/')
-  const scene = path[0] === 'scenes'
-  const stem = path.pop()!.replace(scene ? /\.glb$/i : /\.zip$/i, '')
-  const slug = stem
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-  const name = stem
-    .replace(/[-_]/g, ' ')
-    .replace(/([a-z0-9])([A-Z(])/g, '$1 $2')
-    .replace(/([a-z])(\d)/g, '$1 $2')
-    .replace(/^[a-z]/, (letter) => letter.toUpperCase())
-  return {
-    id: [...path, slug].join('/'),
-    name,
-    collection: scene ? 'Scenes' : (titles[path[0]!] ?? path[0]!),
-    folder: scene ? (titles[path[1]!] ?? path[1]!) : path.slice(1).join('/'),
-    source,
-  }
-}
-
-export const catalog = sources.map(entry)
-for (const item of catalog) {
-  if (item.collection !== 'Scenes') continue
-  const subjectId = item.id.split('/').slice(1, -1).join('/')
-  item.subjectId = subjectId
-  item.subject = catalog.find((c) => c.id === subjectId)?.name.replace(/\.(rar|7z)$/i, '')
-}
-
-// Each render and its thumbnail share a key stem in the private catalog.
-export const inventory = catalog.map(
-  ({ id, name, collection, folder, subject, subjectId, source }) => {
-    const kind = id.startsWith('scenes/') ? 'scene' : id.startsWith('base/') ? 'base' : 'character'
-    const key = kind === 'character' ? 'characters/' + id : id
-    return {
-      id,
-      name,
-      kind,
-      collection,
-      folder,
-      subject,
-      subjectId,
-      source,
-      model: key + '.glb',
-      thumbnail: key + '.png',
-    }
-  },
-)
+// Only explicitly published scenes belong in this index. The subject is
+// metadata, not a second catalog entry or a route to the reference model.
+export const inventory = publication.items
+export const catalog: Character[] = inventory
 
 export function locationLabel(item: Character) {
   return [item.collection, item.folder, item.subject].filter(Boolean).join(' · ')

@@ -34,13 +34,10 @@ const asset = '/models/' + catalog[0]!.id + '.glb'
 describe('private object redirects', () => {
   const request = fixture(config)
   it.each(
-    ['character', 'base', 'scene'].flatMap((kind) => {
-      const item = inventory.find((entry) => entry.kind === kind)!
-      return [
-        [`/models/${item.id}.glb`, item.model],
-        [`/portraits/${item.id}.png`, item.thumbnail],
-      ]
-    }),
+    inventory.flatMap((item) => [
+      [`/models/${item.id}.glb`, item.model],
+      [`/portraits/${item.id}.png`, item.thumbnail],
+    ]),
   )('signs only short-lived reads for %s', async (path, key) => {
     const response = await request(path)
     expect(response.status).toBe(307)
@@ -55,6 +52,11 @@ describe('private object redirects', () => {
   it.each([
     '/models/unlisted.glb',
     '/models/catalog.json',
+    '/models/wuthering-waves/npc/margherita.glb',
+    '/models/genshin-impact/v10/raidenshogun.glb',
+    '/portraits/genshin-impact/v20/shikanoinheizou-rar.png',
+    '/models/genshin-impact/v20/shikanoinheizou-rar.glb',
+    '/models/base/base-glb.glb',
     '/models/characters/genshin-impact/v10/raidenshogun.glb',
     '/portraits/scenes/genshin-impact/v20/shikanoinheizou-rar/heartstopper-strike.glb',
     '/models/scenes/genshin-impact/v20/shikanoinheizou-rar/heartstopper-strike.blend',

@@ -18,25 +18,22 @@ describe('catalog', () => {
     expect(c.id).toMatch(/^(?:[a-z0-9-]+(?:\.[0-9]+)?\/)+[a-z0-9-]+$/)
     expect(c.id.split('/').slice(0, -1)).toEqual(c.source.split('/').slice(0, -1))
   })
-  it('keeps files with matching names separate by folder and format', () => {
-    expect(searchCatalog(catalog, 'thundering mephis').map((c) => c.source)).toEqual([
-      'wuthering-waves/monters/ThunderingMephis.rar',
-      'wuthering-waves/monters/ThunderingMephis.zip',
-    ])
-    expect(searchCatalog(catalog, 'EllenJoe.zip').map((c) => c.folder)).toEqual(['1.0', '1.5'])
-    expect(searchCatalog(catalog, 'ZZZ 1.5 ellen alt')).toHaveLength(1)
-    expect(searchCatalog(catalog, 'Vesper')).toHaveLength(0)
-  })
-  it('indexes distinct private assets and links each scene to its subject', () => {
+  it('only lists published scenes, never their source models', () => {
+    expect(inventory.length).toBeGreaterThan(0)
     const keys = inventory.flatMap((item) => [item.model, item.thumbnail])
     expect(new Set(keys).size).toBe(2 * catalog.length)
-    for (const scene of inventory.filter((item) => item.kind === 'scene')) {
+    for (const scene of inventory) {
+      expect(scene.kind).toBe('scene')
       expect(scene.subject).toBeTruthy()
+      expect(scene.id.startsWith('scenes/' + scene.subjectId + '/')).toBe(true)
       expect(scene.model).toBe(scene.id + '.glb')
+      expect(scene.thumbnail).toBe(scene.id + '.png')
+      expect(catalog.some((item) => item.id === scene.subjectId)).toBe(false)
     }
     expect(searchCatalog(catalog, 'heizou scenes strike').map((item) => item.name)).toEqual([
       'Heartstopper Strike',
     ])
+    expect(searchCatalog(catalog, 'Margherita.zip')).toHaveLength(0)
   })
   it('rejects invalid binary headers', async () => {
     await expect(inspectGLB(new File(['junk'], 'fake.glb'))).rejects.toThrow()

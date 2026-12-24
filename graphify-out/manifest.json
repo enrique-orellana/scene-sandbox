@@ -18,15 +18,15 @@
     "semantic_hash": ""
   },
   "src/App.vue": {
-    "mtime": 1798130231.4294064,
-    "seen": 1798130313.3866081,
-    "ast_hash": "ac3b776577c94b21691f4cc3add8d551",
+    "mtime": 1798130628.2133422,
+    "seen": 1798130678.9536228,
+    "ast_hash": "14503001eaa5708c19f52a1b7f5ca57a",
     "semantic_hash": ""
   },
   "src/catalog.ts": {
-    "mtime": 1798130261.226831,
-    "seen": 1798130313.3866096,
-    "ast_hash": "a05dc897096c7573883fca03a59f1167",
+    "mtime": 1798130626.9694624,
+    "seen": 1798130678.9536247,
+    "ast_hash": "ea1cda862b439e497930b8cd2b1246ec",
     "semantic_hash": ""
   },
   "src/main.ts": {
@@ -54,15 +54,15 @@
     "semantic_hash": ""
   },
   "tests/browser.mjs": {
-    "mtime": 1798130311.7716696,
-    "seen": 1798130313.3866153,
-    "ast_hash": "820c243ab1d2c5a2f64a6f3b7abaf262",
+    "mtime": 1798130708.4151888,
+    "seen": 1798130710.1609693,
+    "ast_hash": "9fae26bb4dff760df0fc099c40c1ea47",
     "semantic_hash": ""
   },
   "tests/catalog.test.ts": {
-    "mtime": 1798130231.4273925,
-    "seen": 1798130313.3866162,
-    "ast_hash": "976242826c69c54ded6ce727aa187675",
+    "mtime": 1798130659.8128736,
+    "seen": 1798130678.953631,
+    "ast_hash": "ac90d588b5077a08443e170a1e10d7cc",
     "semantic_hash": ""
   },
   "tsconfig.json": {
@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798130414.7469373,
-    "seen": 1798130417.7555678,
-    "ast_hash": "e358a93ab9cd969c7fdec663c263f7a0",
+    "mtime": 1798130661.7095666,
+    "seen": 1798130678.953634,
+    "ast_hash": "2a37dfd274e31d3e824b470ebc6958f2",
     "semantic_hash": ""
   },
   "index.html": {
@@ -96,15 +96,15 @@
     "semantic_hash": ""
   },
   "tests/storage.test.ts": {
-    "mtime": 1798130415.697016,
-    "seen": 1798130417.7555652,
-    "ast_hash": "ede4d8f7333ec88188d9d6b775bd290d",
+    "mtime": 1798130677.6140978,
+    "seen": 1798130678.9536314,
+    "ast_hash": "fce7eb1099e844c9bcac52597f3c4196",
     "semantic_hash": ""
   },
   "src/collection.json": {
-    "mtime": 1798130203.9010563,
-    "seen": 1798130313.3866105,
-    "ast_hash": "6b7975cba84381360eb837d9582b34c3",
+    "mtime": 1798130625.6695297,
+    "seen": 1798130678.9536257,
+    "ast_hash": "f1c0486f631eac538b73aff8793eb828",
     "semantic_hash": ""
   },
   "src/ModelFolders.vue": {
