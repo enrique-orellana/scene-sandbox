@@ -11,9 +11,12 @@ Abrir [Scene Sandbox](http://127.0.0.1:5186). Para probar WebGL directamente, ab
 
 ## Uso
 
+- El catálogo se cierra desde su cabecera y se recupera en el borde inferior izquierdo. El navegador recuerda si estaba abierto en escritorio.
+- El botón **Studio** de la esquina inferior derecha abre los ajustes de calidad, iluminación, campo de visión y giro automático. En escritorio se puede explorar el catálogo y girar el modelo con el estudio abierto. Pulsar **Esc** o la cruz para cerrarlo. En móviles en vertical, los ajustes aparecen debajo de la vista previa.
+- Pulsar **F** para ver la escena en pantalla completa. Mover el puntero para recuperar los controles o pulsar **Esc** para salir. Las flechas **←** y **→** recorren los resultados de la búsqueda incluso en esta vista.
 - Seleccionar una figura o arrastrar un archivo GLB 2.0 autocontenido. Las importaciones duran hasta recargar la página.
 - Arrastrar para orbitar, usar la rueda para acercarse y arrastrar con el botón derecho para desplazar la cámara.
-- Alternar entre cuerpo entero y retrato, ajustar el estudio y activar el giro automático.
+- El visor se abre en **Full body** (cuerpo entero). La barra central permite cambiar a retrato, ajustar el zoom, restablecer la cámara y activar el giro. Al pasar el puntero por las lupas aparece el porcentaje respecto al encuadre elegido. En pantallas estrechas se puede ampliar con dos dedos.
 - **Capture** guarda el fotograma del lienzo como PNG sin los paneles del editor.
 
 ## Desarrollo
@@ -38,7 +41,7 @@ La inicialización se adaptó de Figure Haven, `src/components/3d/ThreeDScene.vu
 - `src/render/engine.ts` intenta usar WebGPU y vuelve a crear el lienzo para WebGL si falla la inicialización.
 - `src/render/scene.ts` gestiona cámara orbital, luz ambiental HDR, luces de estudio, sombras, mapeo de tonos neutro y sustitución del modelo. El motor permanece activo al cambiar de personaje.
 - `src/render/quality.ts` define los niveles de calidad y los cuatro estudios.
-- `src/catalog.ts` asocia cada identificador con un GLB en `public/models` y una captura en `public/portraits`. El nombre del archivo coincide con el identificador de Mint.
+- `src/catalog.ts` asocia cada identificador con un GLB en `public/models` y una captura en `public/portraits`.
 
 ## Recursos
 

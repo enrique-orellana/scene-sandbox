@@ -47,6 +47,7 @@ export interface Settings {
   exposure: number
   envIntensity: number
   angle: number
+  fov: number
   shadows: boolean
   turntable: boolean
 }
@@ -56,6 +57,7 @@ export const defaults: Settings = {
   exposure: 1,
   envIntensity: 0.65,
   angle: studios.Softbox.angle,
+  fov: 28,
   shadows: true,
   turntable: false,
 }

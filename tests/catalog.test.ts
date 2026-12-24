@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { catalog, inspectGLB } from '../src/catalog'
 import { presets } from '../src/render/quality'
 
@@ -10,6 +10,13 @@ function glb(payload: object) {
   return new File([header, data], 'import.glb')
 }
 describe('catalog', () => {
+  it.each([
+    ['models', '.glb'],
+    ['portraits', '.png'],
+  ])('ships no unlisted assets in %s', (folder, extension) => {
+    const files = readdirSync('public/' + folder).filter((name) => name.endsWith(extension))
+    expect(files.sort()).toEqual(catalog.map(({ id }) => id + extension).sort())
+  })
   it('uses unique ids', () => expect(new Set(catalog.map((c) => c.id)).size).toBe(catalog.length))
   it.each(catalog)('has valid bundled assets for $name', async (c) => {
     const file = new File([readFileSync('public/models/' + c.id + '.glb')], c.id + '.glb')

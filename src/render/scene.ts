@@ -24,7 +24,12 @@ import { GLTFFileLoader } from '@babylonjs/loaders/glTF/glTFFileLoader'
 import { initEngine } from './engine'
 import { presets, studios, type Settings } from './quality'
 
-export async function createScene(host: HTMLElement, settings: Settings, preferGPU = true) {
+export async function createScene(
+  host: HTMLElement,
+  settings: Settings,
+  preferGPU = true,
+  onZoom?: (percent: number) => void,
+) {
   Animation.AllowMatricesInterpolation = true
   GLTFFileLoader.IncrementalLoading = false
   const { engine, backend } = await initEngine(host, preferGPU)
@@ -32,8 +37,11 @@ export async function createScene(host: HTMLElement, settings: Settings, preferG
   const scene = new Scene(engine)
   scene.useRightHandedSystem = true
   const camera = new ArcRotateCamera('main', Math.PI / 2, 1.45, 4, new Vector3(0, 1, 0), scene)
+  // Left and right browse the catalog even when the canvas has focus.
+  camera.keysLeft = []
+  camera.keysRight = []
   camera.attachControl(canvas, false)
-  camera.fov = 0.49
+  camera.fov = (settings.fov * Math.PI) / 180
   camera.minZ = 0.015
   camera.maxZ = 90
   camera.lowerRadiusLimit = 0.22
@@ -113,6 +121,11 @@ export async function createScene(host: HTMLElement, settings: Settings, preferG
   let disposed = false
 
   function configure(s: Settings) {
+    const fov = (s.fov * Math.PI) / 180
+    if (camera.fov !== fov) {
+      camera.fov = fov
+      preserveFraming()
+    }
     const q = presets[s.quality]
     if (currentQuality !== s.quality) {
       currentQuality = s.quality
@@ -143,9 +156,13 @@ export async function createScene(host: HTMLElement, settings: Settings, preferG
 
   let portraitMode = false
   let framingRadius = 1
+  // Measure relative to the selected framing, including wheel and pinch gestures.
+  camera.onViewMatrixChangedObservable.add(() => {
+    onZoom?.(Math.round((100 * framingRadius) / camera.radius))
+  })
   function fitRadius() {
     const aspect = engine.getAspectRatio(camera)
-    const padding = Math.max(0.67, 0.57 + 70 / Math.max(300, canvas.clientHeight))
+    const padding = Math.max(0.67, 0.56 + 88 / Math.max(250, canvas.clientHeight))
     const fit = portraitMode
       ? extent.y * 0.235
       : Math.max(extent.y * padding, (Math.max(extent.x, extent.z) * 0.63) / aspect)
@@ -204,12 +221,15 @@ export async function createScene(host: HTMLElement, settings: Settings, preferG
       return count + Math.floor(vertices / 3)
     }, 0)
   }
-  configure(settings)
-  const observer = new ResizeObserver(() => {
-    engine.resize()
+  function preserveFraming() {
     const next = fitRadius()
     camera.radius *= next / framingRadius
     framingRadius = next
+  }
+  configure(settings)
+  const observer = new ResizeObserver(() => {
+    engine.resize()
+    preserveFraming()
   })
   observer.observe(host)
   engine.runRenderLoop(() => {
@@ -222,6 +242,7 @@ export async function createScene(host: HTMLElement, settings: Settings, preferG
     reset,
     load,
     zoom(factor: number) {
+      camera.inertialRadiusOffset = 0
       camera.radius = Math.max(
         camera.lowerRadiusLimit!,
         Math.min(camera.upperRadiusLimit!, camera.radius * factor),

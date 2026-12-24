@@ -1,24 +1,28 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
 import {
   Aperture,
   Box,
   Camera,
   Check,
-  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   CircleAlert,
-  Focus,
   FolderUp,
   Layers3,
   LoaderCircle,
   Maximize,
   Minimize,
+  Focus,
   Orbit,
+  PanelLeft,
+  PanelLeftClose,
+  Settings2,
+  PanelRight,
   PersonStanding,
   RotateCcw,
   ScanFace,
   Search,
-  SlidersHorizontal,
   SunMedium,
   X,
   ZoomIn,
@@ -40,7 +44,82 @@ const busy = ref(true)
 const triangles = ref(0)
 const expanded = ref(false)
 const portrait = ref(false)
-const drawer = ref<'catalog' | 'lighting' | null>(null)
+const zoomPercent = ref(100)
+type Panel = 'catalog' | 'lighting'
+const drawer = ref<Panel | null>(null)
+const compact = window.matchMedia('(max-width: 980px)')
+const isCompact = ref(compact.matches)
+const modal = computed(() => isCompact.value && !!drawer.value)
+function changeLayout() {
+  isCompact.value = compact.matches
+  closeDrawer()
+}
+const catalogOpen = ref(true)
+const storageKey = 'scene-sandbox.panels'
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
+  if (typeof saved?.catalog === 'boolean') catalogOpen.value = saved.catalog
+} catch {
+  /* Storage is optional in private windows. */
+}
+function focusControl(selector: string) {
+  nextTick(() =>
+    document.querySelector<HTMLButtonElement>(selector)?.focus({ preventScroll: true }),
+  )
+}
+function toggleCatalog() {
+  if (compact.matches) return setDrawer(drawer.value ? null : 'catalog')
+  catalogOpen.value = !catalogOpen.value
+  focusControl(catalogOpen.value ? '#catalog .close' : '#open-catalog')
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({ catalog: catalogOpen.value }))
+  } catch {
+    /* Keep this session's layout. */
+  }
+}
+function setDrawer(panel: Panel | null) {
+  const previous = drawer.value
+  drawer.value = panel
+  focusControl(panel ? '#' + panel + ' .close' : '#open-' + previous)
+}
+function closeDrawer() {
+  if (drawer.value) setDrawer(null)
+}
+const idle = ref(false)
+let timer: number | undefined
+function wake() {
+  if (!expanded.value) return
+  idle.value = false
+  clearTimeout(timer)
+  timer = window.setTimeout(() => {
+    idle.value = true
+  }, 2600)
+}
+function setExpanded(active: boolean) {
+  expanded.value = active
+  if (active) {
+    wake()
+    host.value?.querySelector('canvas')?.focus({ preventScroll: true })
+  } else clearTimeout(timer)
+}
+function syncFullscreen() {
+  setExpanded(document.fullscreenElement === workspace.value)
+}
+const workspace = ref<HTMLElement>()
+async function toggleFocus() {
+  if (document.fullscreenElement) {
+    await document.exitFullscreen()
+  } else if (expanded.value) {
+    setExpanded(false)
+  } else {
+    try {
+      await workspace.value!.requestFullscreen()
+    } catch {
+      // Keep focus mode available in embedded browsers without fullscreen.
+      setExpanded(true)
+    }
+  }
+}
 const matches = computed(() =>
   characters.value.filter((c) =>
     (c.name + ' ' + c.role).toLowerCase().includes(query.value.toLowerCase().trim()),
@@ -56,7 +135,7 @@ async function choose(item: Character) {
   const token = ++sequence
   error.value = ''
   busy.value = true
-  drawer.value = null
+  if (modal.value) closeDrawer()
   try {
     const count = await viewer.value.load(item.file ?? '/models/' + item.id + '.glb')
     if (sequence !== token || count === undefined) return
@@ -66,7 +145,8 @@ async function choose(item: Character) {
     }
     selected.value = item
     triangles.value = Math.round(count)
-    portrait.value = false
+    if (item.file) portrait.value = false
+    if (portrait.value) viewer.value.reset(true)
   } catch {
     if (sequence === token)
       error.value = 'Unable to display this GLB. Check the model and its textures.'
@@ -108,17 +188,61 @@ async function capture() {
   a.download = selected.value.name + '-' + options.studio + '.png'
   a.click()
 }
-function escape(e: KeyboardEvent) {
+function browse(step: 1 | -1) {
+  const items = matches.value
+  if (busy.value || !items.length) return
+  const index = items.indexOf(selected.value)
+  const next =
+    index < 0 ? (step === 1 ? 0 : items.length - 1) : (index + step + items.length) % items.length
+  if (items[next] !== selected.value) void choose(items[next]!)
+}
+function keyboard(e: KeyboardEvent) {
   if (e.key === 'Escape') {
-    drawer.value = null
-    expanded.value = false
+    if (expanded.value) void toggleFocus()
+    else closeDrawer()
+    return
+  }
+  if (
+    modal.value ||
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.shiftKey ||
+    (e.target instanceof HTMLElement &&
+      e.target.matches('input, select, textarea, [contenteditable]'))
+  )
+    return
+  if (e.key.toLowerCase() === 'f' && !e.repeat) void toggleFocus()
+  if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && matches.value.length && !busy.value) {
+    e.preventDefault()
+    browse(e.key === 'ArrowRight' ? 1 : -1)
   }
 }
 watch(options, (value) => viewer.value?.configure(value))
+watch(
+  [selected, catalogOpen, expanded, drawer],
+  () => {
+    if (!expanded.value && (catalogOpen.value || drawer.value === 'catalog')) {
+      workspace.value
+        ?.querySelector('.card[aria-pressed="true"]')
+        ?.scrollIntoView({ block: 'nearest' })
+    }
+  },
+  { flush: 'post' },
+)
 onMounted(async () => {
-  window.addEventListener('keydown', escape)
+  document.addEventListener('fullscreenchange', syncFullscreen)
+  window.addEventListener('keydown', keyboard)
+  compact.addEventListener('change', changeLayout)
   try {
-    const v = await createScene(host.value!, options, !location.search.includes('webgl'))
+    const v = await createScene(
+      host.value!,
+      options,
+      !location.search.includes('webgl'),
+      (percent) => {
+        zoomPercent.value = percent
+      },
+    )
     if (closed) return v.dispose()
     viewer.value = v
     await choose(selected.value)
@@ -129,7 +253,10 @@ onMounted(async () => {
   }
 })
 onUnmounted(() => {
-  window.removeEventListener('keydown', escape)
+  clearTimeout(timer)
+  document.removeEventListener('fullscreenchange', syncFullscreen)
+  window.removeEventListener('keydown', keyboard)
+  compact.removeEventListener('change', changeLayout)
   closed = true
   sequence++
   viewer.value?.dispose()
@@ -139,11 +266,12 @@ onUnmounted(() => {
 <template>
   <div
     class="workspace"
-    :class="{ expanded }"
+    ref="workspace"
+    :class="{ expanded, 'no-catalog': !catalogOpen }"
     @dragover.prevent
     @drop.prevent="importFile($event.dataTransfer?.files[0])"
   >
-    <header>
+    <header :inert="modal">
       <div class="brand"><Box :size="25" :stroke-width="2.2" /> Scene Sandbox</div>
       <div class="backend" v-if="viewer"><i />{{ viewer.backend }}</div>
       <input hidden ref="input" type="file" accept=".glb" @change="importFile(input?.files?.[0])" />
@@ -160,13 +288,27 @@ onUnmounted(() => {
       </button>
     </header>
 
-    <div v-if="drawer" class="scrim" @click="drawer = null"></div>
-    <aside class="catalog" :class="{ visible: drawer === 'catalog' }">
+    <div v-if="modal" class="scrim" @click="closeDrawer"></div>
+    <aside
+      id="catalog"
+      aria-label="Characters"
+      class="catalog"
+      :class="{ visible: drawer === 'catalog' }"
+    >
       <div class="heading">
         <Layers3 />
         <h2>Characters</h2>
         <span class="count">{{ matches.length }}</span>
-        <button class="mobile" @click="drawer = null" aria-label="Close catalog"><X /></button>
+        <button
+          class="close"
+          @click="toggleCatalog"
+          title="Hide characters"
+          aria-label="Hide characters"
+          aria-controls="catalog"
+          aria-expanded="true"
+        >
+          <X v-if="drawer === 'catalog'" /><PanelLeftClose v-else />
+        </button>
       </div>
       <label class="search"
         ><Search /><input
@@ -192,62 +334,115 @@ onUnmounted(() => {
       </div>
     </aside>
 
-    <main>
+    <main :inert="modal" @pointermove="wake" @pointerdown="wake">
       <div class="viewport" ref="host"></div>
       <div class="name">
         <small>{{ selected.role }}</small>
         <h1>{{ selected.name }}</h1>
       </div>
       <button
-        class="expand"
-        @click="expanded = !expanded"
-        :title="expanded ? 'Show panels' : 'Hide panels'"
-        aria-label="Toggle panels"
+        class="panel-launcher"
+        id="open-catalog"
+        aria-label="Characters"
+        title="Show characters"
+        aria-controls="catalog"
+        :aria-expanded="drawer === 'catalog'"
+        @click="toggleCatalog"
       >
-        <Minimize v-if="expanded" /><Maximize v-else />
+        <PanelLeft /><span>Characters</span>
       </button>
+      <template v-if="matches.length > 1">
+        <button
+          class="browse previous"
+          aria-label="Previous character"
+          aria-keyshortcuts="ArrowLeft"
+          title="Previous character (←)"
+          @click="browse(-1)"
+          :disabled="busy"
+        >
+          <ChevronLeft />
+        </button>
+        <button
+          class="browse next"
+          aria-label="Next character"
+          aria-keyshortcuts="ArrowRight"
+          title="Next character (→)"
+          @click="browse(1)"
+          :disabled="busy"
+        >
+          <ChevronRight />
+        </button>
+      </template>
       <section v-if="busy" class="loading" role="status"><LoaderCircle />Loading scene</section>
       <section v-if="error" class="error" role="alert">
         <CircleAlert />{{ error
         }}<button @click="error = ''" aria-label="Dismiss error"><X /></button>
       </section>
-      <nav aria-label="Camera">
-        <button @click="frame()" :aria-pressed="!portrait" title="Full body" aria-label="Full body">
+      <button
+        v-if="!expanded && drawer !== 'lighting'"
+        class="panel-launcher"
+        id="open-lighting"
+        aria-label="Studio"
+        aria-controls="lighting"
+        aria-expanded="false"
+        title="Open studio"
+        @click="setDrawer('lighting')"
+      >
+        <span>Studio</span><PanelRight />
+      </button>
+      <button
+        class="fullscreen"
+        :class="{ idle: expanded && idle }"
+        aria-keyshortcuts="F"
+        @click="toggleFocus"
+        :aria-label="expanded ? 'Exit fullscreen (Esc)' : 'Fullscreen (F)'"
+      >
+        <Minimize v-if="expanded" /><Maximize v-else />
+      </button>
+      <nav class="control-bar" :class="{ idle: expanded && idle }" aria-label="Camera controls">
+        <button @click="frame()" :aria-pressed="!portrait" aria-label="Full body">
           <PersonStanding />
         </button>
-        <button
-          @click="frame(true)"
-          :aria-pressed="portrait"
-          title="Portrait"
-          aria-label="Portrait"
-        >
+        <button @click="frame(true)" :aria-pressed="portrait" aria-label="Portrait">
           <ScanFace />
         </button>
         <i />
-        <button @click="viewer?.zoom(0.83)" title="Zoom in" aria-label="Zoom in"><ZoomIn /></button>
-        <button @click="viewer?.zoom(1.2)" title="Zoom out" aria-label="Zoom out">
+        <button
+          class="zoom"
+          @click="viewer?.zoom(1 / 1.2)"
+          aria-label="Zoom in"
+          :aria-description="zoomPercent + '%'"
+        >
+          <ZoomIn />
+        </button>
+        <button
+          class="zoom"
+          @click="viewer?.zoom(1.2)"
+          aria-label="Zoom out"
+          :aria-description="zoomPercent + '%'"
+        >
           <ZoomOut />
         </button>
-        <button @click="frame()" title="Reset camera" aria-label="Reset camera"><Focus /></button>
+        <button @click="frame(portrait)" aria-label="Reset camera"><Focus /></button>
         <i />
         <button
           @click="options.turntable = !options.turntable"
-          title="Turntable"
           aria-label="Turntable"
           :aria-pressed="options.turntable"
         >
           <Orbit />
         </button>
       </nav>
-      <div class="mobile mobile-bar" v-if="!expanded">
-        <button @click="drawer = 'catalog'"><Layers3 />Characters</button>
-        <button @click="drawer = 'lighting'"><SlidersHorizontal />Studio</button>
-      </div>
     </main>
 
-    <aside class="settings" :class="{ visible: drawer === 'lighting' }">
+    <aside
+      id="lighting"
+      aria-label="Studio"
+      class="settings"
+      :class="{ visible: !expanded && drawer === 'lighting' }"
+    >
       <div class="heading">
-        <SlidersHorizontal />
+        <Settings2 />
         <h2>Studio</h2>
         <button
           @click="Object.assign(options, defaults)"
@@ -256,8 +451,23 @@ onUnmounted(() => {
         >
           <RotateCcw />
         </button>
-        <button class="mobile" @click="drawer = null" aria-label="Close studio"><X /></button>
+        <button class="close" @click="closeDrawer" title="Close studio" aria-label="Close studio">
+          <X />
+        </button>
       </div>
+      <section>
+        <h3><Aperture />Quality</h3>
+        <div class="quality" role="group" aria-label="Quality">
+          <button
+            v-for="(_, key) in presets"
+            :key="key"
+            @click="options.quality = key"
+            :aria-pressed="options.quality === key"
+          >
+            {{ key }}
+          </button>
+        </div>
+      </section>
       <section>
         <h3><SunMedium />Lighting</h3>
         <div class="swatches">
@@ -289,15 +499,21 @@ onUnmounted(() => {
             :style="{ '--progress': (100 * (options[r[0]] - r[2])) / (r[3] - r[2]) + '%' }"
           />
         </label>
+        <label>Shadows<input type="checkbox" v-model="options.shadows" role="switch" /></label>
       </section>
       <section>
-        <h3><Aperture />Rendering</h3>
+        <h3><Camera />Camera</h3>
         <label
-          >Quality<select v-model="options.quality" aria-label="Quality">
-            <option v-for="(_, key) in presets" :key="key">{{ key }}</option></select
-          ><ChevronDown
-        /></label>
-        <label>Shadows<input type="checkbox" v-model="options.shadows" role="switch" /></label>
+          >Field of view<output>{{ options.fov }}°</output>
+          <input
+            type="range"
+            min="18"
+            max="60"
+            aria-label="Field of view"
+            v-model.number="options.fov"
+            :style="{ '--progress': (100 * (options.fov - 18)) / 42 + '%' }"
+          />
+        </label>
         <label
           >Auto-rotate<input type="checkbox" v-model="options.turntable" role="switch"
         /></label>
