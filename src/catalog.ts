@@ -1,23 +1,56 @@
+import sources from './collection.json' with { type: 'json' }
+
 export interface Character {
   id: string
   name: string
-  role: string
+  collection: string
+  folder: string
+  source: string
   file?: File
 }
 
-export const catalog: Character[] = [
-  { id: 'black-armored-knight', name: 'Vesper', role: 'Black Knight' },
-  { id: 'female-fantasy-warrior', name: 'Freya', role: 'Shieldmaiden' },
-  { id: 'female-samurai-warrior', name: 'Kaida', role: 'Samurai' },
-  { id: 'dark-elf-warrior', name: 'Nyx', role: 'Dark Elf' },
-  { id: 'female-knight-in-armor', name: 'Aurelia', role: 'Silver Knight' },
-  { id: 'fantasy-warrior-character', name: 'Ronan', role: 'Vanguard' },
-  { id: 'female-elf-warrior', name: 'Elara', role: 'Elven Guard' },
-  { id: 'cyber-samurai-character', name: 'Kairo', role: 'Cyber Samurai' },
-  { id: 'wandering-ronin-samurai', name: 'Ren', role: 'Ronin' },
-  { id: 'elf-mage-character', name: 'Sylva', role: 'Elven Mage' },
-  { id: 'armored-fantasy-knight', name: 'Galen', role: 'Knight' },
-]
+const titles: Record<string, string> = {
+  'genshin-impact': 'Genshin Impact',
+  'wuthering-waves': 'Wuthering Waves',
+  zzz: 'ZZZ',
+  'arknights-endfield': 'Arknights Endfield',
+  base: 'Base',
+}
+
+// The source path is the identity. Keep non-ZIP extensions to distinguish
+// e.g. ThunderingMephis.rar and ThunderingMephis.zip in the same folder.
+export const catalog: Character[] = sources.map((source) => {
+  const path = source.split('/')
+  const stem = path.pop()!.replace(/\.zip$/i, '')
+  const slug = stem
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+  const name = stem
+    .replace(/[-_]/g, ' ')
+    .replace(/([a-z0-9])([A-Z(])/g, '$1 $2')
+    .replace(/([a-z])(\d)/g, '$1 $2')
+    .replace(/^[a-z]/, (letter) => letter.toUpperCase())
+  return {
+    id: [...path, slug].join('/'),
+    name,
+    collection: titles[path[0]!] ?? path[0]!,
+    folder: path.slice(1).join('/'),
+    source,
+  }
+})
+
+export function locationLabel(item: Character) {
+  return [item.collection, item.folder].filter(Boolean).join(' · ')
+}
+
+export function searchCatalog(items: Character[], query: string) {
+  const terms = query.toLowerCase().trim().split(/\s+/)
+  return items.filter((item) => {
+    const text = [item.name, item.collection, item.source].join(' ').toLowerCase()
+    return terms.every((term) => text.includes(term))
+  })
+}
 
 // Keep imported geometry and textures local. Inspect the JSON chunk before
 // passing the file to Babylon, which otherwise follows glTF resource paths.

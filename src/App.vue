@@ -10,6 +10,8 @@ import {
   CircleAlert,
   FolderUp,
   Layers3,
+  LayoutGrid,
+  List,
   LoaderCircle,
   Maximize,
   Minimize,
@@ -28,7 +30,8 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-vue-next'
-import { catalog, inspectGLB, type Character } from './catalog'
+import ModelFolders from './ModelFolders.vue'
+import { catalog, inspectGLB, locationLabel, searchCatalog, type Character } from './catalog'
 import { createScene, type Viewer } from './render/scene'
 import { defaults, presets, studios, type Settings, type Studio } from './render/quality'
 
@@ -37,7 +40,9 @@ const host = ref<HTMLDivElement>()
 const input = ref<HTMLInputElement>()
 const viewer = shallowRef<Viewer>()
 const options = reactive<Settings>({ ...defaults })
-const selected = shallowRef(catalog[0]!)
+const selected = shallowRef(
+  catalog.find((c) => c.id === 'genshin-impact/v10/raidenshogun') ?? catalog[0]!,
+)
 const query = ref('')
 const error = ref('')
 const busy = ref(true)
@@ -120,10 +125,36 @@ async function toggleFocus() {
     }
   }
 }
+const collection = ref(selected.value.collection)
+const folder = ref(selected.value.folder)
+const foldersOpen = ref(false)
+const listView = ref(false)
+const searching = computed(() => Boolean(query.value.trim()))
 const matches = computed(() =>
-  characters.value.filter((c) =>
-    (c.name + ' ' + c.role).toLowerCase().includes(query.value.toLowerCase().trim()),
-  ),
+  searching.value
+    ? searchCatalog(characters.value, query.value)
+    : characters.value.filter(
+        (c) => c.collection === collection.value && c.folder === folder.value,
+      ),
+)
+const cards = ref<HTMLElement>()
+function openFolder(title: string, name: string) {
+  collection.value = title
+  folder.value = name
+  foldersOpen.value = false
+}
+watch(query, () => {
+  foldersOpen.value = false
+})
+watch(
+  [collection, folder, query, listView],
+  () => {
+    if (foldersOpen.value) return
+    cards.value?.scrollTo(0, 0)
+    if (!searching.value)
+      cards.value?.querySelector('.card[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
+  },
+  { flush: 'post' },
 )
 let sequence = 0
 let importSequence = 0
@@ -131,6 +162,7 @@ let closed = false
 
 async function choose(item: Character) {
   if (!viewer.value) return
+  const fromSearch = searching.value
   importSequence++
   const token = ++sequence
   error.value = ''
@@ -143,13 +175,16 @@ async function choose(item: Character) {
       characters.value = [item, ...characters.value]
       query.value = ''
     }
+    if (item.file || fromSearch) openFolder(item.collection, item.folder)
     selected.value = item
     triangles.value = Math.round(count)
     if (item.file) portrait.value = false
     if (portrait.value) viewer.value.reset(true)
   } catch {
     if (sequence === token)
-      error.value = 'Unable to display this GLB. Check the model and its textures.'
+      error.value = item.file
+        ? 'Unable to display this GLB. Check the model and its textures.'
+        : 'Unable to load model from storage. Check your connection to Hinzky or import a local GLB.'
   } finally {
     if (sequence === token) busy.value = false
   }
@@ -165,7 +200,9 @@ async function importFile(file?: File) {
       id: crypto.randomUUID(),
       file,
       name: file.name.slice(0, -4),
-      role: 'Local model',
+      collection: 'Local imports',
+      folder: '',
+      source: file.name,
     })
   } catch (e) {
     if (closed || token !== importSequence) return
@@ -298,7 +335,7 @@ onUnmounted(() => {
       <div class="heading">
         <Layers3 />
         <h2>Characters</h2>
-        <span class="count">{{ matches.length }}</span>
+        <span class="count">{{ searching ? matches.length : characters.length }}</span>
         <button
           class="close"
           @click="toggleCatalog"
@@ -312,22 +349,60 @@ onUnmounted(() => {
       </div>
       <label class="search"
         ><Search /><input
-          placeholder="Search characters"
+          placeholder="Search all folders"
           v-model="query"
           type="search"
           aria-label="Search characters"
       /></label>
-      <div class="cards">
+      <ModelFolders
+        v-if="!searching"
+        v-model:open="foldersOpen"
+        :items="characters"
+        :collection="collection"
+        :folder="folder"
+        @navigate="openFolder"
+      />
+      <div v-show="!foldersOpen" class="file-tools">
+        <button v-if="searching" @click="query = ''"><ChevronLeft />Clear</button>
+        <span v-else>{{ matches.length }} {{ matches.length === 1 ? 'model' : 'models' }}</span>
+        <div role="group" aria-label="File layout">
+          <button
+            title="Grid view"
+            aria-label="Grid view"
+            :aria-pressed="!listView"
+            @click="listView = false"
+          >
+            <LayoutGrid />
+          </button>
+          <button
+            title="File list"
+            aria-label="File list"
+            :aria-pressed="listView"
+            @click="listView = true"
+          >
+            <List />
+          </button>
+        </div>
+      </div>
+      <div v-show="!foldersOpen" class="cards" ref="cards" :class="{ compact: listView }">
         <button
           v-for="c in matches"
           :key="c.id"
+          :title="c.source"
           class="card"
           :aria-pressed="c.id === selected.id"
           @click="choose(c)"
         >
-          <img v-if="!c.file" :src="'/portraits/' + c.id + '.png'" alt="" />
+          <img
+            v-if="!c.file && !listView"
+            loading="lazy"
+            decoding="async"
+            :src="'/portraits/' + c.id + '.png'"
+            alt=""
+          />
           <Box v-else class="placeholder" />
-          <span>{{ c.name }}</span>
+          <span>{{ listView ? c.source.split('/').pop() : c.name }}</span>
+          <small v-if="searching">{{ locationLabel(c) }}</small>
           <b v-if="c.id === selected.id"><Check :size="12" :stroke-width="3" /></b>
         </button>
         <p v-if="!matches.length">No matching characters.</p>
@@ -337,7 +412,7 @@ onUnmounted(() => {
     <main :inert="modal" @pointermove="wake" @pointerdown="wake">
       <div class="viewport" ref="host"></div>
       <div class="name">
-        <small>{{ selected.role }}</small>
+        <small>{{ locationLabel(selected) }}</small>
         <h1>{{ selected.name }}</h1>
       </div>
       <button

@@ -153,12 +153,44 @@ try {
   await layout(true, false)
   await page.locator('.search input').press('f')
   await layout(true, false)
-  await page.locator('.search input').fill('elf')
+  await button('Clear').click()
+  const path = button('Browse folders')
+  const goTo = async (title, subfolder) => {
+    await path.click()
+    await button(title).click()
+    if (subfolder) await button(subfolder).click()
+    assert.equal(await path.getAttribute('aria-expanded'), 'false')
+    assert.ok((await path.innerText()).includes(title))
+  }
+  assert.match(await path.innerText(), /Genshin Impact\s*v10/)
+  await path.click()
+  await button('Genshin Impact').click()
+  assert.equal(await button('v10').getAttribute('aria-current'), 'location')
+  await page.keyboard.press('Escape')
+  assert.equal(await path.getAttribute('aria-expanded'), 'false')
+  await goTo('Wuthering Waves', 'chibi')
+  assert.equal(await page.locator('h1').innerText(), initial)
+  await button('File list').click()
+  await button('Abby.zip').waitFor()
+  assert.equal(await page.locator('.card img').count(), 0)
+  await button('Grid view').click()
+  assert.equal(
+    await page.locator('.card[title^="wuthering-waves/chibi/"]').count(),
+    await page.locator('.card').count(),
+  )
+  await button('Abby').click()
+  await loaded()
+  assert.equal(await page.locator('h1').innerText(), 'Abby')
+  await goTo('Arknights Endfield')
+  assert.equal(await page.locator('.card').count(), 2)
+  await page.locator('.search input').fill('Yelan')
   await page.locator('.card').first().click()
   await loaded()
-  assert.equal(await page.locator('h1').innerText(), 'Nyx')
+  assert.equal(await page.locator('h1').innerText(), 'Yelan')
   assert.ok(await canvas.evaluate((c) => c.isConnected))
-  await page.locator('.search input').fill('')
+  await button('Clear').click()
+  assert.match(await path.innerText(), /Genshin Impact\s*v17/)
+  assert.equal(await page.locator('.card[aria-pressed=true]').count(), 1)
   await button('Studio').click()
   await page.getByText('Arctic', { exact: true }).click()
   await button('Medium').click()
@@ -166,7 +198,7 @@ try {
   const fov = page.getByRole('slider', { name: 'Field of view' })
   await fov.press('ArrowRight')
   assert.equal(await fov.inputValue(), '29')
-  assert.equal(await page.locator('h1').innerText(), 'Nyx')
+  assert.equal(await page.locator('h1').innerText(), 'Yelan')
   await page.getByRole('switch', { name: 'Shadows' }).click()
   await page.getByRole('button', { name: 'Reset studio' }).click()
   assert.equal(await fov.inputValue(), '28')
@@ -188,13 +220,32 @@ try {
     buffer: Buffer.from('bad'),
   })
   await page.locator('[role=alert]').waitFor()
-  assert.equal(await page.locator('h1').innerText(), 'Nyx')
+  assert.equal(await page.locator('h1').innerText(), 'Yelan')
   assert.equal(await page.locator('.card').count(), modelCount)
   assert.ok(await canvas.evaluate((c) => c.isConnected))
-  await page.locator('[type=file]').setInputFiles('public/models/female-samurai-warrior.glb')
-  await page.locator('h1').filter({ hasText: 'female-samurai-warrior' }).waitFor()
+  await goTo('ZZZ', '1.4')
+  const asset = '/models/zzz/1.4/hoshimimiyabi.glb'
+  const redirect = await fetch(new URL(asset, url), { redirect: 'manual' })
+  assert.equal(redirect.status, 307)
+  const target = new URL(redirect.headers.get('location'))
+  assert.equal(target.protocol, 'https:')
+  const request = page.waitForResponse((r) =>
+    r.url().startsWith(target.origin + target.pathname + '?'),
+  )
+  await button('Hoshimi Miyabi').click()
   await loaded()
-  assert.equal(await page.locator('.card').count(), modelCount + 1)
+  const model = await request
+  assert.equal(model.status(), 200)
+  assert.equal(await page.locator('h1').innerText(), 'Hoshimi Miyabi')
+  await page.locator('[type=file]').setInputFiles({
+    name: 'imported-figure.glb',
+    mimeType: 'model/gltf-binary',
+    buffer: await model.body(),
+  })
+  await page.locator('h1').filter({ hasText: 'imported-figure' }).waitFor()
+  await loaded()
+  assert.equal(await path.innerText(), 'Local imports')
+  assert.equal(await page.locator('.card').count(), 1)
   const download = page.waitForEvent('download')
   await page.getByLabel('Capture PNG').click()
   const file = await download
@@ -221,9 +272,10 @@ try {
   await layout(false, false)
   assert.equal(await page.evaluate(() => document.activeElement.id), 'open-lighting')
   await page.getByRole('button', { name: 'Characters', exact: true }).click()
+  await goTo('Genshin Impact', 'v10')
   await page.locator('.card').last().click()
   await loaded()
-  assert.equal(await page.locator('h1').innerText(), 'Galen')
+  assert.equal(await page.locator('h1').innerText(), 'Xiangling')
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'gpu', { value: { requestAdapter: async () => null } }),
   )

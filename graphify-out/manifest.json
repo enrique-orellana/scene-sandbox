@@ -12,21 +12,21 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1798124364.0394433,
-    "seen": 1798124386.8440697,
-    "ast_hash": "62ec0f6c1e6ee25af4412f6455a1fe25",
+    "mtime": 1798127481.062154,
+    "seen": 1798127664.1187782,
+    "ast_hash": "239ca29ce5d015d0b9654d158c9ed8bb",
     "semantic_hash": ""
   },
   "src/App.vue": {
-    "mtime": 1798126794.1459973,
-    "seen": 1798126796.073392,
-    "ast_hash": "972aaacbd846b2e8876f3dfe9df3af83",
+    "mtime": 1798128839.445997,
+    "seen": 1798128843.8445218,
+    "ast_hash": "30411f49b39e336b207358a03d777ff2",
     "semantic_hash": ""
   },
   "src/catalog.ts": {
-    "mtime": 1798126744.2335835,
-    "seen": 1798126757.5025527,
-    "ast_hash": "981f50d88051766fb940d921df3e1e14",
+    "mtime": 1798128415.819217,
+    "seen": 1798128439.9776146,
+    "ast_hash": "276e38ea13d0b21559492c7d08edc588",
     "semantic_hash": ""
   },
   "src/main.ts": {
@@ -54,33 +54,33 @@
     "semantic_hash": ""
   },
   "tests/browser.mjs": {
-    "mtime": 1798126794.1469953,
-    "seen": 1798126796.073398,
-    "ast_hash": "0ee410e6c54ad7fde03d999ef0885af8",
+    "mtime": 1798128839.4444864,
+    "seen": 1798128843.8445337,
+    "ast_hash": "57f0e70ac09d9b4f76ff98516b65e00d",
     "semantic_hash": ""
   },
   "tests/catalog.test.ts": {
-    "mtime": 1798126756.071912,
-    "seen": 1798126757.5025585,
-    "ast_hash": "fc61a9253eed9b49c790d097c8654497",
+    "mtime": 1798128362.1979768,
+    "seen": 1798128439.977622,
+    "ast_hash": "ad14cb3e58854e675f8c5c1ab0a6830d",
     "semantic_hash": ""
   },
   "tsconfig.json": {
-    "mtime": 1798124364.0394433,
-    "seen": 1798124386.8440766,
-    "ast_hash": "1598442cc0e5a8d421f82ad85e2c5d9d",
+    "mtime": 1798127612.0413415,
+    "seen": 1798127664.1188009,
+    "ast_hash": "3791b8246088b73bcc3860b75ddd62d7",
     "semantic_hash": ""
   },
   "vite.config.ts": {
-    "mtime": 1798124190.0869136,
-    "seen": 1798124386.844077,
-    "ast_hash": "8787ad8787dda08cdca4d0dde1cef532",
+    "mtime": 1798127612.04034,
+    "seen": 1798127664.1188025,
+    "ast_hash": "c7378e53510ec00a97e4c7e82802ea4f",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798126794.1479955,
-    "seen": 1798126796.0734017,
-    "ast_hash": "1456a68f5e35eb24c034acf742217a53",
+    "mtime": 1798128827.779919,
+    "seen": 1798128843.8445404,
+    "ast_hash": "d994e6dc4433417d70a437d97cb12a3d",
     "semantic_hash": ""
   },
   "index.html": {
@@ -89,70 +89,28 @@
     "ast_hash": "7fd47cc7695d302fb83560ebe0b02f1c",
     "semantic_hash": ""
   },
-  "public/portraits/armored-fantasy-knight.png": {
-    "mtime": 1798123938.0742698,
-    "seen": 1798124386.8440793,
-    "ast_hash": "56a3a1c7e1c85c25d5f59a4a78e6e4fb",
+  "server/storage.ts": {
+    "mtime": 1798127631.670679,
+    "seen": 1798127664.1187804,
+    "ast_hash": "b6abf46f1fec253296138d1bc9a3212b",
     "semantic_hash": ""
   },
-  "public/portraits/black-armored-knight.png": {
-    "mtime": 1798123938.859734,
-    "seen": 1798124386.84408,
-    "ast_hash": "59e5c95f2384c76ef0d66765ada6329c",
+  "tests/storage.test.ts": {
+    "mtime": 1798128356.9756184,
+    "seen": 1798128439.9776227,
+    "ast_hash": "f32c96073db2614cbfe5fc6ff2c899fc",
     "semantic_hash": ""
   },
-  "public/portraits/cyber-samurai-character.png": {
-    "mtime": 1798123939.6284626,
-    "seen": 1798124386.8440804,
-    "ast_hash": "34d1e09c720c2f8289c4890385e3076c",
+  "src/collection.json": {
+    "mtime": 1798128296.788273,
+    "seen": 1798128439.9776158,
+    "ast_hash": "6f76864ea893966f2dc5fb237d106d0c",
     "semantic_hash": ""
   },
-  "public/portraits/dark-elf-warrior.png": {
-    "mtime": 1798123940.4003093,
-    "seen": 1798124386.8440816,
-    "ast_hash": "68778c1ad5139180ecbe2e792f281dfc",
-    "semantic_hash": ""
-  },
-  "public/portraits/elf-mage-character.png": {
-    "mtime": 1798123941.1749544,
-    "seen": 1798124386.844082,
-    "ast_hash": "f92e7f446ec0047e71a0a47c2275b966",
-    "semantic_hash": ""
-  },
-  "public/portraits/fantasy-warrior-character.png": {
-    "mtime": 1798123941.9476972,
-    "seen": 1798124386.8440828,
-    "ast_hash": "d29c34847d5e69849eea61bec4955227",
-    "semantic_hash": ""
-  },
-  "public/portraits/female-elf-warrior.png": {
-    "mtime": 1798123942.709955,
-    "seen": 1798124386.8440835,
-    "ast_hash": "337313f339773ddb88d67b0b9a7fc525",
-    "semantic_hash": ""
-  },
-  "public/portraits/female-fantasy-warrior.png": {
-    "mtime": 1798123943.4787624,
-    "seen": 1798124386.8440847,
-    "ast_hash": "71f1988f0c4bd12a709167e8584c08da",
-    "semantic_hash": ""
-  },
-  "public/portraits/female-knight-in-armor.png": {
-    "mtime": 1798123944.2390223,
-    "seen": 1798124386.8440855,
-    "ast_hash": "bf124f8a207ff1f0356bdbaf0fce766b",
-    "semantic_hash": ""
-  },
-  "public/portraits/female-samurai-warrior.png": {
-    "mtime": 1798123945.0127006,
-    "seen": 1798124386.8440862,
-    "ast_hash": "5ec2ef9e8c95771448a405fb9f230387",
-    "semantic_hash": ""
-  },
-  "public/portraits/wandering-ronin-samurai.png": {
-    "mtime": 1798123945.7862403,
-    "seen": 1798124386.844087,
-    "ast_hash": "c87b2b3834732a03cd8389fee68bf717",
+  "src/ModelFolders.vue": {
+    "mtime": 1798128839.4454904,
+    "seen": 1798128843.8445237,
+    "ast_hash": "f2d81006218014035f95b09078367731",
     "semantic_hash": ""
   }
 }

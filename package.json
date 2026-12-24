@@ -7,8 +7,8 @@
     "build": "bun run type-check && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "type-check": "vue-tsc --noEmit",
-    "lint": "oxlint --deny-warnings src tests vite.config.ts",
-    "lint:fix": "oxlint --fix src tests vite.config.ts",
+    "lint": "oxlint --deny-warnings src server tests vite.config.ts",
+    "lint:fix": "oxlint --fix src server tests vite.config.ts",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "test": "vitest run",
@@ -24,6 +24,8 @@
     "vue": "3.5.28"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
+    "@aws-sdk/s3-request-presigner": "^3.1197.0",
     "@types/node": "24",
     "@vitejs/plugin-vue": "6.1.2",
     "fallow": "4.0.0",

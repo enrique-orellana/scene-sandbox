@@ -1,6 +1,10 @@
 node_modules/
 dist/
 .env*
+/public/models/
+/public/portraits/
+*.glb
+*.vrm
 *.log
 *.tsbuildinfo
 .DS_Store

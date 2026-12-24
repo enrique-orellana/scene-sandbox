@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { catalog, inspectGLB } from '../src/catalog'
+import { existsSync } from 'node:fs'
+import { catalog, inspectGLB, searchCatalog } from '../src/catalog'
 import { presets } from '../src/render/quality'
 
 function glb(payload: object) {
@@ -10,18 +10,22 @@ function glb(payload: object) {
   return new File([header, data], 'import.glb')
 }
 describe('catalog', () => {
-  it.each([
-    ['models', '.glb'],
-    ['portraits', '.png'],
-  ])('ships no unlisted assets in %s', (folder, extension) => {
-    const files = readdirSync('public/' + folder).filter((name) => name.endsWith(extension))
-    expect(files.sort()).toEqual(catalog.map(({ id }) => id + extension).sort())
+  it.each(['models', 'portraits'])('does not ship local %s', (folder) => {
+    expect(existsSync('public/' + folder)).toBe(false)
   })
   it('uses unique ids', () => expect(new Set(catalog.map((c) => c.id)).size).toBe(catalog.length))
-  it.each(catalog)('has valid bundled assets for $name', async (c) => {
-    const file = new File([readFileSync('public/models/' + c.id + '.glb')], c.id + '.glb')
-    await inspectGLB(file)
-    expect(statSync('public/portraits/' + c.id + '.png').size).toBeGreaterThan(1000)
+  it.each(catalog)('has a safe object name for $name', (c) => {
+    expect(c.id).toMatch(/^[a-z0-9-]+\/(?:[a-z0-9-]+(?:\.[0-9]+)?\/)?[a-z0-9-]+$/)
+    expect(c.id.split('/').slice(0, -1)).toEqual(c.source.split('/').slice(0, -1))
+  })
+  it('keeps files with matching names separate by folder and format', () => {
+    expect(searchCatalog(catalog, 'thundering mephis').map((c) => c.source)).toEqual([
+      'wuthering-waves/monters/ThunderingMephis.rar',
+      'wuthering-waves/monters/ThunderingMephis.zip',
+    ])
+    expect(searchCatalog(catalog, 'EllenJoe.zip').map((c) => c.folder)).toEqual(['1.0', '1.5'])
+    expect(searchCatalog(catalog, 'ZZZ 1.5 ellen alt')).toHaveLength(1)
+    expect(searchCatalog(catalog, 'Vesper')).toHaveLength(0)
   })
   it('rejects invalid binary headers', async () => {
     await expect(inspectGLB(new File(['junk'], 'fake.glb'))).rejects.toThrow()
