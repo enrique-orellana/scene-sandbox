@@ -18,7 +18,7 @@ La configuración sigue las variables de Figure Haven. Crear `.env.local` en la 
 ```dotenv
 S3_ENDPOINT=https://s3.192.168.50.2.nip.io
 S3_REGION=us-east-1
-S3_BUCKET=scene-sandbox
+S3_BUCKET=scene-catalog
 S3_FORCE_PATH_STYLE=true
 S3_ACCESS_KEY=<identificador de lectura>
 S3_SECRET_KEY=<clave de lectura>
@@ -28,7 +28,8 @@ El navegador necesita confiar en la CA local de Hinzky. Los orígenes permitidos
 
 ## Uso
 
-- En **Characters**, pulsa la ruta para desplegar las colecciones de Garage. Abre un juego y elige su versión o categoría. El número de cada carpeta indica cuántos modelos contiene. Puedes explorar otras carpetas sin cambiar la figura en escena.
+- En **Catalog**, pulsa la ruta para desplegar las colecciones de Garage. Abre un juego y elige su versión o categoría. El número de cada carpeta indica cuántos modelos contiene. Puedes explorar otras carpetas sin cambiar la figura en escena.
+- Para abrir una escena, entra en **Scenes** y elige el juego. También se puede enlazar una entrada por su identificador, como [Heartstopper Strike](http://127.0.0.1:5186/?model=scenes/genshin-impact/v20/shikanoinheizou-rar/heartstopper-strike). Si el identificador no figura en el catálogo, se abre el modelo predeterminado.
 - **Grid view** muestra las miniaturas y **File list** presenta los nombres originales de los archivos.
 - **Search all folders** busca por nombre, archivo o ruta en toda la biblioteca. Al elegir una figura y pulsar **Clear** se abre su carpeta. Mantén el puntero sobre una tarjeta para ver la ruta original.
 - El catálogo se cierra desde su cabecera y se recupera en el borde inferior izquierdo. El navegador recuerda si estaba abierto en escritorio.
@@ -61,14 +62,24 @@ La inicialización se adaptó de Figure Haven, `src/components/3d/ThreeDScene.vu
 - `src/render/engine.ts` intenta usar WebGPU y vuelve a crear el lienzo para WebGL si falla la inicialización.
 - `src/render/scene.ts` gestiona cámara orbital, luz ambiental HDR, luces de estudio, sombras, mapeo de tonos neutro y sustitución del modelo. El motor permanece activo al cambiar de personaje.
 - `src/render/quality.ts` define los niveles de calidad y los cuatro estudios.
-- `src/catalog.ts` permite firmar exclusivamente `models/<id>.glb` y `portraits/<id>.png` dentro de `scene-sandbox`. El bucket privado `3dfiles` conserva los originales por separado. Sus archivos comprimidos requieren conversión antes de poder abrirse como GLB.
+- `server/storage.ts` firma solo los modelos y las miniaturas enumerados en `src/catalog.ts`. El navegador no tiene acceso al archivo privado de originales `3dfiles` ni a las credenciales de Garage.
 
 ## Recursos
 
-El índice `src/collection.json` contiene las 292 rutas originales del bucket privado `3dfiles`. Conserva las subcarpetas y su grafía, incluida `wuthering-waves/monters`. Las dos bases se encuentran en `base`. Las importaciones locales se agrupan aparte y duran hasta recargar la página.
+El bucket privado `scene-catalog` agrupa cada GLB con su miniatura PNG. Ambos comparten el mismo nombre de archivo sin extensión. El índice `catalog.json` de la raíz identifica cada entrada, su tipo y sus dos claves de objeto. Las escenas incluyen además la referencia `subjectId` al modelo de su personaje.
 
-Cada archivo tiene una vista estática y una miniatura renderizada en Babylon. Si el paquete contiene varias mallas PMX se eligió la principal por tamaño, sin enumerar las variantes internas ni importar animaciones. Se preservan las versiones que vienen en archivos distintos. Los materiales se adaptaron a glTF y pueden diferir del sombreado original.
+- `characters/` respeta las carpetas originales de juego y versión, incluida `wuthering-waves/monters`.
+- `base/` contiene las dos peanas.
+- `scenes/<id del personaje>/` contiene las escenas animadas exportadas desde Blender. Los proyectos editables permanecen fuera del visor.
 
-Por ejemplo, `genshin-impact/v10/RaidenShogun.zip` corresponde a `models/genshin-impact/v10/raidenshogun.glb` y `portraits/genshin-impact/v10/raidenshogun.png` en `scene-sandbox`. Para ampliar el catálogo, preparar ambos objetos privados con el identificador de `src/catalog.ts` y añadir la ruta de origen al índice. El visor no enumera el bucket ni descarga los archivos de origen.
+Para añadir modelos, actualizar `src/collection.json`, que es la lista autorizada del servidor. Para personajes se utiliza la ruta original en `3dfiles`. Para escenas se utiliza `scenes/<id del personaje>/<título>.glb`. Generar el índice para Garage desde la raíz del proyecto con Bun.
+
+```sh
+bun -e 'import { inventory } from "./src/catalog.ts"; await Bun.write("catalog.json", JSON.stringify({version:1,items:inventory},null,2)+"\n")'
+```
+
+Publicar y comprobar cada GLB y PNG antes de actualizar `catalog.json` en Garage. El visor usa la lista local para restringir las firmas. Las importaciones manuales solo duran hasta recargar la página.
+
+Los 292 archivos originales siguen en el bucket `3dfiles`. Las vistas estáticas de archivos con varias mallas PMX usan la principal por tamaño. Los materiales adaptados a glTF pueden diferir del sombreado original. El bucket anterior `scene-sandbox` se conserva como copia previa.
 
 La iluminación ambiental procede de [Studio Small 08 de Poly Haven](https://polyhaven.com/a/studio_small_08).

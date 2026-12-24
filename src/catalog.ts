@@ -6,6 +6,8 @@ export interface Character {
   collection: string
   folder: string
   source: string
+  subject?: string
+  subjectId?: string
   file?: File
 }
 
@@ -19,9 +21,10 @@ const titles: Record<string, string> = {
 
 // The source path is the identity. Keep non-ZIP extensions to distinguish
 // e.g. ThunderingMephis.rar and ThunderingMephis.zip in the same folder.
-export const catalog: Character[] = sources.map((source) => {
+function entry(source: string): Character {
   const path = source.split('/')
-  const stem = path.pop()!.replace(/\.zip$/i, '')
+  const scene = path[0] === 'scenes'
+  const stem = path.pop()!.replace(scene ? /\.glb$/i : /\.zip$/i, '')
   const slug = stem
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -34,20 +37,48 @@ export const catalog: Character[] = sources.map((source) => {
   return {
     id: [...path, slug].join('/'),
     name,
-    collection: titles[path[0]!] ?? path[0]!,
-    folder: path.slice(1).join('/'),
+    collection: scene ? 'Scenes' : (titles[path[0]!] ?? path[0]!),
+    folder: scene ? (titles[path[1]!] ?? path[1]!) : path.slice(1).join('/'),
     source,
   }
-})
+}
+
+export const catalog = sources.map(entry)
+for (const item of catalog) {
+  if (item.collection !== 'Scenes') continue
+  const subjectId = item.id.split('/').slice(1, -1).join('/')
+  item.subjectId = subjectId
+  item.subject = catalog.find((c) => c.id === subjectId)?.name.replace(/\.(rar|7z)$/i, '')
+}
+
+// Each render and its thumbnail share a key stem in the private catalog.
+export const inventory = catalog.map(
+  ({ id, name, collection, folder, subject, subjectId, source }) => {
+    const kind = id.startsWith('scenes/') ? 'scene' : id.startsWith('base/') ? 'base' : 'character'
+    const key = kind === 'character' ? 'characters/' + id : id
+    return {
+      id,
+      name,
+      kind,
+      collection,
+      folder,
+      subject,
+      subjectId,
+      source,
+      model: key + '.glb',
+      thumbnail: key + '.png',
+    }
+  },
+)
 
 export function locationLabel(item: Character) {
-  return [item.collection, item.folder].filter(Boolean).join(' · ')
+  return [item.collection, item.folder, item.subject].filter(Boolean).join(' · ')
 }
 
 export function searchCatalog(items: Character[], query: string) {
   const terms = query.toLowerCase().trim().split(/\s+/)
   return items.filter((item) => {
-    const text = [item.name, item.collection, item.source].join(' ').toLowerCase()
+    const text = [item.name, locationLabel(item), item.source].join(' ').toLowerCase()
     return terms.every((term) => text.includes(term))
   })
 }

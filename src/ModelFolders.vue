@@ -64,7 +64,12 @@ function toggleCollection(title: string, nested: boolean) {
           <Folder v-else />
           {{ title }} <small>{{ group.count }}</small>
         </button>
-        <div v-if="expanded === title" class="children">
+        <div
+          v-if="expanded === title"
+          class="children"
+          role="group"
+          :aria-label="title + ' folders'"
+        >
           <button
             v-for="[name, count] in group.children"
             :key="name"

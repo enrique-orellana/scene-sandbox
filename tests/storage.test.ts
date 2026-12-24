@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { storage } from '../server/storage'
-import { catalog } from '../src/catalog'
+import { catalog, inventory } from '../src/catalog'
 
 const config = {
   S3_BUCKET: 'viewer',
@@ -33,22 +33,32 @@ function fixture(env: Record<string, string>) {
 const asset = '/models/' + catalog[0]!.id + '.glb'
 describe('private object redirects', () => {
   const request = fixture(config)
-  it.each([asset, '/portraits/' + catalog[0]!.id + '.png'])(
-    'signs only short-lived reads for %s',
-    async (path) => {
-      const response = await request(path)
-      expect(response.status).toBe(307)
-      expect(response.headers.get('cache-control')).toContain('no-store')
-      const location = new URL(response.headers.get('location')!)
-      expect(location.origin).toBe(config.S3_ENDPOINT)
-      expect(location.pathname).toBe('/viewer' + path)
-      expect(location.searchParams.get('X-Amz-Expires')).toBe('300')
-      expect(location.searchParams.has('X-Amz-Signature')).toBe(true)
-      expect(location.href).not.toContain(config.S3_SECRET_KEY)
-    },
-  )
+  it.each(
+    ['character', 'base', 'scene'].flatMap((kind) => {
+      const item = inventory.find((entry) => entry.kind === kind)!
+      return [
+        [`/models/${item.id}.glb`, item.model],
+        [`/portraits/${item.id}.png`, item.thumbnail],
+      ]
+    }),
+  )('signs only short-lived reads for %s', async (path, key) => {
+    const response = await request(path)
+    expect(response.status).toBe(307)
+    expect(response.headers.get('cache-control')).toContain('no-store')
+    const location = new URL(response.headers.get('location')!)
+    expect(location.origin).toBe(config.S3_ENDPOINT)
+    expect(location.pathname).toBe('/viewer/' + key)
+    expect(location.searchParams.get('X-Amz-Expires')).toBe('300')
+    expect(location.searchParams.has('X-Amz-Signature')).toBe(true)
+    expect(location.href).not.toContain(config.S3_SECRET_KEY)
+  })
   it.each([
     '/models/unlisted.glb',
+    '/models/catalog.json',
+    '/models/characters/genshin-impact/v10/raidenshogun.glb',
+    '/portraits/scenes/genshin-impact/v20/shikanoinheizou-rar/heartstopper-strike.glb',
+    '/models/scenes/genshin-impact/v20/shikanoinheizou-rar/heartstopper-strike.blend',
+    '/models/scenes/genshin-impact/v20/shikanoinheizou-rar/unlisted.glb',
     '/models/black-armored-knight.glb',
     '/portraits/female-samurai-warrior.png',
     '/models/zzz/1.0/hoshimimiyabi.glb',

@@ -1,10 +1,14 @@
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import type { Connect } from 'vite'
-import { catalog } from '../src/catalog.ts'
+import { inventory } from '../src/catalog.ts'
 
 // Only the fixed viewer catalog is addressable. The archive bucket is never signed.
-const paths = new Set(catalog.flatMap(({ id }) => [`/models/${id}.glb`, `/portraits/${id}.png`]))
+const paths = new Map<string, string>()
+for (const { id, model, thumbnail } of inventory) {
+  paths.set(`/models/${id}.glb`, model)
+  paths.set(`/portraits/${id}.png`, thumbnail)
+}
 
 export function storage(env: Record<string, string>): Connect.NextHandleFunction {
   const {
@@ -39,7 +43,8 @@ export function storage(env: Record<string, string>): Connect.NextHandleFunction
       res.writeHead(403).end()
       return
     }
-    if (req.method !== 'GET' || !paths.has(path)) {
+    const key = paths.get(path)
+    if (req.method !== 'GET' || !key) {
       res.writeHead(404).end()
       return
     }
@@ -48,7 +53,7 @@ export function storage(env: Record<string, string>): Connect.NextHandleFunction
       return
     }
     try {
-      const command = new GetObjectCommand({ Bucket: bucket, Key: path.slice(1) })
+      const command = new GetObjectCommand({ Bucket: bucket, Key: key })
       const location = await getSignedUrl(client, command, { expiresIn: 300 })
       res.writeHead(307, { Location: location, 'Referrer-Policy': 'no-referrer' }).end()
     } catch {

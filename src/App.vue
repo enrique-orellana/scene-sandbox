@@ -40,8 +40,11 @@ const host = ref<HTMLDivElement>()
 const input = ref<HTMLInputElement>()
 const viewer = shallowRef<Viewer>()
 const options = reactive<Settings>({ ...defaults })
+const requestedModel = new URLSearchParams(location.search).get('model')
 const selected = shallowRef(
-  catalog.find((c) => c.id === 'genshin-impact/v10/raidenshogun') ?? catalog[0]!,
+  catalog.find((c) => c.id === requestedModel) ??
+    catalog.find((c) => c.id === 'genshin-impact/v10/raidenshogun') ??
+    catalog[0]!,
 )
 const query = ref('')
 const error = ref('')
@@ -328,19 +331,19 @@ onUnmounted(() => {
     <div v-if="modal" class="scrim" @click="closeDrawer"></div>
     <aside
       id="catalog"
-      aria-label="Characters"
+      aria-label="Catalog"
       class="catalog"
       :class="{ visible: drawer === 'catalog' }"
     >
       <div class="heading">
         <Layers3 />
-        <h2>Characters</h2>
+        <h2>Catalog</h2>
         <span class="count">{{ searching ? matches.length : characters.length }}</span>
         <button
           class="close"
           @click="toggleCatalog"
-          title="Hide characters"
-          aria-label="Hide characters"
+          title="Hide catalog"
+          aria-label="Hide catalog"
           aria-controls="catalog"
           aria-expanded="true"
         >
@@ -352,7 +355,7 @@ onUnmounted(() => {
           placeholder="Search all folders"
           v-model="query"
           type="search"
-          aria-label="Search characters"
+          aria-label="Search catalog"
       /></label>
       <ModelFolders
         v-if="!searching"
@@ -403,9 +406,10 @@ onUnmounted(() => {
           <Box v-else class="placeholder" />
           <span>{{ listView ? c.source.split('/').pop() : c.name }}</span>
           <small v-if="searching">{{ locationLabel(c) }}</small>
+          <small v-else-if="c.subject">{{ c.subject }}</small>
           <b v-if="c.id === selected.id"><Check :size="12" :stroke-width="3" /></b>
         </button>
-        <p v-if="!matches.length">No matching characters.</p>
+        <p v-if="!matches.length">No matching results.</p>
       </div>
     </aside>
 
@@ -418,13 +422,13 @@ onUnmounted(() => {
       <button
         class="panel-launcher"
         id="open-catalog"
-        aria-label="Characters"
-        title="Show characters"
+        aria-label="Catalog"
+        title="Show catalog"
         aria-controls="catalog"
         :aria-expanded="drawer === 'catalog'"
         @click="toggleCatalog"
       >
-        <PanelLeft /><span>Characters</span>
+        <PanelLeft /><span>Catalog</span>
       </button>
       <template v-if="matches.length > 1">
         <button

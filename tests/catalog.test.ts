@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { existsSync } from 'node:fs'
-import { catalog, inspectGLB, searchCatalog } from '../src/catalog'
+import { catalog, inspectGLB, inventory, searchCatalog } from '../src/catalog'
 import { presets } from '../src/render/quality'
 
 function glb(payload: object) {
@@ -15,7 +15,7 @@ describe('catalog', () => {
   })
   it('uses unique ids', () => expect(new Set(catalog.map((c) => c.id)).size).toBe(catalog.length))
   it.each(catalog)('has a safe object name for $name', (c) => {
-    expect(c.id).toMatch(/^[a-z0-9-]+\/(?:[a-z0-9-]+(?:\.[0-9]+)?\/)?[a-z0-9-]+$/)
+    expect(c.id).toMatch(/^(?:[a-z0-9-]+(?:\.[0-9]+)?\/)+[a-z0-9-]+$/)
     expect(c.id.split('/').slice(0, -1)).toEqual(c.source.split('/').slice(0, -1))
   })
   it('keeps files with matching names separate by folder and format', () => {
@@ -26,6 +26,17 @@ describe('catalog', () => {
     expect(searchCatalog(catalog, 'EllenJoe.zip').map((c) => c.folder)).toEqual(['1.0', '1.5'])
     expect(searchCatalog(catalog, 'ZZZ 1.5 ellen alt')).toHaveLength(1)
     expect(searchCatalog(catalog, 'Vesper')).toHaveLength(0)
+  })
+  it('indexes distinct private assets and links each scene to its subject', () => {
+    const keys = inventory.flatMap((item) => [item.model, item.thumbnail])
+    expect(new Set(keys).size).toBe(2 * catalog.length)
+    for (const scene of inventory.filter((item) => item.kind === 'scene')) {
+      expect(scene.subject).toBeTruthy()
+      expect(scene.model).toBe(scene.id + '.glb')
+    }
+    expect(searchCatalog(catalog, 'heizou scenes strike').map((item) => item.name)).toEqual([
+      'Heartstopper Strike',
+    ])
   })
   it('rejects invalid binary headers', async () => {
     await expect(inspectGLB(new File(['junk'], 'fake.glb'))).rejects.toThrow()
