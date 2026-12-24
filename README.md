@@ -48,3 +48,4 @@ La inicialización se adaptó de Figure Haven, `src/components/3d/ThreeDScene.vu
 Las once figuras son muestras estáticas de [Mint](https://mint.gg/free-3d-models/collection/characters/realistic), bajo [CC0](https://creativecommons.org/publicdomain/zero/1.0/). La URL de origen de cada figura se obtiene añadiendo su identificador a `https://mint.gg/free-3d-models/`. Las miniaturas proceden del visor. Los nombres narrativos solo identifican las muestras en este catálogo.
 
 La iluminación ambiental procede de [Studio Small 08 de Poly Haven](https://polyhaven.com/a/studio_small_08). Las figuras sirven para probar materiales y luces. Las texturas y mallas de muestra limitan el detalle facial en primer plano.
+# scene-sandbox
